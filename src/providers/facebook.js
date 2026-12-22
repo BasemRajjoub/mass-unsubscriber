@@ -8,8 +8,8 @@
  *   - https://www.facebook.com/profile.php?...&sk=following
  *   - https://www.facebook.com/pages/?category=liked
  *
- * Uses semantic ARIA roles and link structure rather than Facebook's obfuscated
- * CSS class names so it stays resilient across builds.
+ * Uses semantic ARIA roles, card geometry, and link structure rather than
+ * Facebook's obfuscated CSS class names.
  */
 (() => {
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -97,7 +97,21 @@
     }
   }
 
-  function isValidProfileLink(a) {
+  function getOwnProfileBaseId() {
+    try {
+      const u = new URL(window.location.href);
+      if (u.pathname === '/profile.php' && u.searchParams.get('id')) {
+        return `/profile.php?id=${u.searchParams.get('id')}`;
+      }
+      const m = u.pathname.match(/^\/([^/]+)\/(following|friends_following)/i);
+      if (m) return `/${m[1]}`;
+    } catch {
+      // ignore
+    }
+    return '';
+  }
+
+  function isValidProfileLink(a, ownBaseId) {
     const href = a.getAttribute('href') || '';
     if (!href || href.startsWith('#') || href.startsWith('javascript:')) return false;
     let u;
@@ -107,10 +121,16 @@
       return false;
     }
     if (!u.hostname.endsWith('facebook.com')) return false;
+
+    const id = normalizeProfileId(href);
+    if (!id || id === '/' || (ownBaseId && id.toLowerCase() === ownBaseId.toLowerCase())) {
+      return false;
+    }
+
     const p = u.pathname.toLowerCase();
-    // Ignore non-profile/page utility links
-    const ignored = [
+    const ignoredExact = [
       '/following',
+      '/followers',
       '/friends',
       '/settings',
       '/help',
@@ -124,11 +144,30 @@
       '/photo',
       '/reel',
       '/stories',
-      '/hashtag'
+      '/hashtag',
+      '/pages'
     ];
-    if (ignored.some((seg) => p === seg || p.endsWith('/following') || p.endsWith('/friends'))) {
+    if (
+      ignoredExact.some(
+        (seg) =>
+          p === seg ||
+          p.endsWith('/following') ||
+          p.endsWith('/followers') ||
+          p.endsWith('/friends') ||
+          p.endsWith('/about') ||
+          p.endsWith('/photos') ||
+          p.endsWith('/videos')
+      )
+    ) {
       return false;
     }
+
+    // Reject follower-count links like "1K followers"
+    const txt = (a.textContent || '').trim().toLowerCase();
+    if (/^\d[\d.,kmb\s]*followers?$/.test(txt) || /^\d[\d.,kmb\s]*friends?$/.test(txt)) {
+      return false;
+    }
+
     return true;
   }
 
@@ -137,48 +176,66 @@
     const label = (btn.getAttribute('aria-label') || '').trim().toLowerCase();
     const text = (btn.textContent || '').trim().toLowerCase();
 
-    // Direct "Following" / "Liked" button
+    // 1) Direct "Following" / "Liked" button (e.g. Liked Pages)
     if (isExactOrStartsWord(text, FOLLOWING_WORDS) || isExactOrStartsWord(label, FOLLOWING_WORDS)) {
       return true;
     }
 
-    // 3-dot / "More" menu button on a card
-    if (btn.getAttribute('aria-haspopup') === 'menu') {
-      if (
-        label.includes('more') ||
-        label.includes('option') ||
-        label.includes('action') ||
-        label.includes('mehr') ||
-        label.includes('plus') ||
-        label.includes('más') ||
-        label.includes('خيارات') ||
-        text === '⋯' ||
-        text === '...' ||
-        text === ''
-      ) {
-        return true;
-      }
+    // 2) Compact 3-dot / "More" icon button on each Following card
+    const rect = btn.getBoundingClientRect();
+    const isCompactIconBtn = rect.width >= 18 && rect.width <= 60 && rect.height >= 18 && rect.height <= 60;
+    if (!isCompactIconBtn) return false;
+
+    if (
+      label.includes('more') ||
+      label.includes('option') ||
+      label.includes('action') ||
+      label.includes('menu') ||
+      label.includes('mehr') ||
+      label.includes('plus') ||
+      label.includes('más') ||
+      label.includes('خيارات') ||
+      btn.getAttribute('aria-haspopup') === 'menu'
+    ) {
+      return true;
+    }
+
+    // Icon-only compact button (SVG or <i> icon, empty text)
+    if (text === '' && btn.querySelector('svg, i')) {
+      return true;
     }
 
     return false;
   }
 
-  function findCardForButton(btn) {
+  function getCardAvatarElements(container) {
+    const imgs = Array.from(container.querySelectorAll('img')).filter((img) => {
+      if (!isVisible(img)) return false;
+      const r = img.getBoundingClientRect();
+      return r.width >= 36 && r.width <= 130 && r.height >= 36 && r.height <= 130;
+    });
+    if (imgs.length > 0) return imgs;
+
+    return Array.from(container.querySelectorAll('svg image')).filter((img) => {
+      const r = img.getBoundingClientRect();
+      return r.width >= 36 && r.width <= 130 && r.height >= 36 && r.height <= 130;
+    });
+  }
+
+  function findCardForButton(btn, ownBaseId) {
     let el = btn.parentElement;
     for (let depth = 0; depth < 7 && el && el !== document.body; depth++) {
       const rect = el.getBoundingClientRect();
-      // A single profile/page card is compact (not the whole page container)
-      if (rect.height > 40 && rect.height < 260 && rect.width > 180) {
-        const links = Array.from(el.querySelectorAll('a[href]')).filter(
-          (a) => isVisible(a) && isValidProfileLink(a) && (a.textContent || '').trim().length > 0
-        );
-        if (links.length >= 1) {
-          // Make sure this container doesn't wrap multiple cards
-          const buttonsInside = Array.from(
-            el.querySelectorAll('div[role="button"], button')
-          ).filter(isActionTriggerButton);
-          if (buttonsInside.length <= 2) {
-            return { card: el, primaryLink: links[0], actionBtn: btn };
+      // A single profile/page card in Facebook's grid is ~70–220px tall and ~200–950px wide
+      if (rect.height >= 55 && rect.height <= 230 && rect.width >= 190 && rect.width <= 980) {
+        const avatars = getCardAvatarElements(el);
+        // Must contain exactly 1 avatar (ensures we didn't walk up into a multi-card row/grid)
+        if (avatars.length === 1) {
+          const links = Array.from(el.querySelectorAll('a[href]')).filter(
+            (a) => isVisible(a) && isValidProfileLink(a, ownBaseId) && (a.textContent || '').trim().length > 0
+          );
+          if (links.length >= 1) {
+            return { card: el, primaryLink: links[0], actionBtn: btn, avatarEl: avatars[0] };
           }
         }
       }
@@ -187,14 +244,12 @@
     return null;
   }
 
-  function extractAvatar(card) {
-    const img = card.querySelector('img[src*="fbcdn"], img[src*="scontent"], img');
-    if (img?.src) return img.src;
-    const svgImg = card.querySelector('image');
-    if (svgImg) {
-      return svgImg.getAttribute('xlink:href') || svgImg.getAttribute('href') || '';
+  function extractAvatarSrc(avatarEl) {
+    if (!avatarEl) return '';
+    if (avatarEl.tagName?.toLowerCase() === 'img') {
+      return avatarEl.src || '';
     }
-    return '';
+    return avatarEl.getAttribute('xlink:href') || avatarEl.getAttribute('href') || '';
   }
 
   function isCardStillFollowing(card, actionBtn) {
@@ -202,7 +257,6 @@
     const btns = Array.from(card.querySelectorAll('div[role="button"], button')).filter(isVisible);
     for (const b of btns) {
       const txt = (b.textContent || '').trim().toLowerCase();
-      // If a plain "Follow" / "Like" button appeared (and not "Following"/"Liked"), it's unfollowed
       if (isExactOrStartsWord(txt, FOLLOW_WORDS) && !isExactOrStartsWord(txt, FOLLOWING_WORDS)) {
         return false;
       }
@@ -213,26 +267,26 @@
 
   function collectCards() {
     const main = document.querySelector('[role="main"]') || document.body;
+    const ownBaseId = getOwnProfileBaseId();
     const buttons = Array.from(main.querySelectorAll('div[role="button"], button')).filter(
       isActionTriggerButton
     );
 
     const byId = new Map();
     for (const btn of buttons) {
-      const found = findCardForButton(btn);
+      const found = findCardForButton(btn, ownBaseId);
       if (!found) continue;
-      const { card, primaryLink, actionBtn } = found;
+      const { card, primaryLink, actionBtn, avatarEl } = found;
 
       const href = primaryLink.getAttribute('href') || '';
       const id = normalizeProfileId(href);
       if (!id || byId.has(id)) continue;
 
-      const name = (primaryLink.textContent || '').trim();
+      const name = (primaryLink.textContent || '').replace(/\s+/g, ' ').trim();
       if (!name) continue;
 
-      // Secondary text (e.g. "Public figure", "12 mutual friends", category)
       const spans = Array.from(card.querySelectorAll('span'))
-        .map((s) => (s.textContent || '').trim())
+        .map((s) => (s.textContent || '').replace(/\s+/g, ' ').trim())
         .filter(
           (t) =>
             t.length > 0 &&
@@ -249,7 +303,7 @@
           subtitle,
           description: '',
           url: new URL(href, window.location.origin).toString(),
-          avatar: extractAvatar(card),
+          avatar: extractAvatarSrc(avatarEl),
           subscribed: isCardStillFollowing(card, actionBtn)
         },
         card,
@@ -315,7 +369,7 @@
     card.scrollIntoView({ behavior: 'instant', block: 'center' });
     await sleep(150);
 
-    // Step 1: Click the "Following" / "Liked" or "More" (⋯) button
+    // Step 1: Click the 3-dot ("More") or "Following"/"Liked" button
     actionBtn.click();
 
     // Step 2: Wait for either immediate state change, a menu item, or a confirmation dialog
@@ -336,7 +390,6 @@
     if (outcome.type === 'menu') {
       outcome.el.click();
       await sleep(250);
-      // Some Facebook actions also show a confirmation modal after clicking Unfollow/Unlike
       const maybeConfirm = await waitForCondition(() => {
         if (!isCardStillFollowing(card, actionBtn)) return { type: 'done' };
         const c = findConfirmDialogButton();
