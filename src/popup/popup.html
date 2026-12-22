@@ -9,29 +9,61 @@
   <body>
     <div class="card">
       <div class="header">
-        <h1>Mass Unsubscriber</h1>
-        <span class="version">v0.2</span>
+        <div class="brand">
+          <img src="../../icons/icon48.png" alt="" class="logo" />
+          <h1>Mass Unsubscriber</h1>
+        </div>
+        <span class="version">v1.0</span>
       </div>
       <p class="subtitle">
-        Review your subscriptions, mark the ones to Keep, and bulk-unsubscribe from the rest.
+        One unified panel to scan, mark who to <strong>Keep</strong>, and bulk-unsubscribe across your accounts.
       </p>
 
       <div id="status-box" class="status-box">Checking current tab...</div>
 
-      <div class="actions">
-        <button id="open-manager-btn" class="btn primary hidden">Open Subscription Manager</button>
-        <button id="go-youtube-btn" class="btn yt">YouTube — Subscriptions</button>
-        <button id="go-fb-following-btn" class="btn fb">Facebook — Following</button>
-        <button id="go-fb-pages-btn" class="btn secondary">Facebook — Liked Pages</button>
-      </div>
+      <button id="open-manager-btn" class="btn open-btn hidden">Open Manager Panel</button>
 
-      <div class="platforms">
-        <div class="platforms-title">Supported Platforms</div>
-        <div class="platform-tags">
-          <span class="tag active">YouTube</span>
-          <span class="tag active">Facebook</span>
-          <span class="tag soon">Instagram (soon)</span>
-        </div>
+      <div class="section-title">Jump to Platform</div>
+      <div class="grid">
+        <button class="plat-btn" data-url="https://www.youtube.com/feed/channels" style="--c:#ef4444">
+          <span class="dot"></span>
+          <span class="plat-text"><strong>YouTube</strong><small>Subscriptions</small></span>
+        </button>
+
+        <button class="plat-btn" data-url="https://www.facebook.com/me/following" style="--c:#1877f2">
+          <span class="dot"></span>
+          <span class="plat-text"><strong>Facebook</strong><small>Following</small></span>
+        </button>
+
+        <button class="plat-btn" data-url="https://www.facebook.com/pages/?category=liked" style="--c:#3b82f6">
+          <span class="dot"></span>
+          <span class="plat-text"><strong>Facebook</strong><small>Liked Pages</small></span>
+        </button>
+
+        <button class="plat-btn" data-url="https://www.linkedin.com/mynetwork/network-manager/people-follow/following/" style="--c:#0a66c2">
+          <span class="dot"></span>
+          <span class="plat-text"><strong>LinkedIn</strong><small>Following</small></span>
+        </button>
+
+        <button class="plat-btn" data-url="https://www.instagram.com/" style="--c:#e1306c">
+          <span class="dot"></span>
+          <span class="plat-text"><strong>Instagram</strong><small>Profile → Following</small></span>
+        </button>
+
+        <button class="plat-btn" data-url="https://old.reddit.com/subreddits/mine/" style="--c:#ff4500">
+          <span class="dot"></span>
+          <span class="plat-text"><strong>Reddit</strong><small>My Communities</small></span>
+        </button>
+
+        <button class="plat-btn" data-url="https://github.com/watching" style="--c:#8957e5">
+          <span class="dot"></span>
+          <span class="plat-text"><strong>GitHub</strong><small>Watching</small></span>
+        </button>
+
+        <button class="plat-btn" data-url="https://x.com/following" style="--c:#1d9bf0">
+          <span class="dot"></span>
+          <span class="plat-text"><strong>X / Twitter</strong><small>Following</small></span>
+        </button>
       </div>
     </div>
     <script src="popup.js"></script>

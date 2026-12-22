@@ -1,15 +1,22 @@
 {
   "manifest_version": 3,
   "name": "Mass Unsubscriber",
-  "version": "0.2.0",
-  "description": "Review, whitelist, and bulk-unsubscribe from channels and accounts across YouTube and Facebook.",
+  "version": "1.0.0",
+  "description": "One unified panel to review, whitelist (Keep), and bulk-unsubscribe across YouTube, Facebook, LinkedIn, Instagram, Reddit, GitHub, and X.",
   "permissions": [
     "storage",
     "tabs"
   ],
   "host_permissions": [
     "https://www.youtube.com/*",
-    "https://www.facebook.com/*"
+    "https://www.facebook.com/*",
+    "https://www.linkedin.com/*",
+    "https://www.instagram.com/*",
+    "https://www.reddit.com/*",
+    "https://old.reddit.com/*",
+    "https://github.com/*",
+    "https://x.com/*",
+    "https://twitter.com/*"
   ],
   "background": {
     "service_worker": "src/background.js"
@@ -32,12 +39,24 @@
     {
       "matches": [
         "https://www.youtube.com/*",
-        "https://www.facebook.com/*"
+        "https://www.facebook.com/*",
+        "https://www.linkedin.com/*",
+        "https://www.instagram.com/*",
+        "https://www.reddit.com/*",
+        "https://old.reddit.com/*",
+        "https://github.com/*",
+        "https://x.com/*",
+        "https://twitter.com/*"
       ],
       "js": [
         "src/providers/base.js",
         "src/providers/youtube.js",
         "src/providers/facebook.js",
+        "src/providers/linkedin.js",
+        "src/providers/instagram.js",
+        "src/providers/reddit.js",
+        "src/providers/github.js",
+        "src/providers/x.js",
         "src/content/overlay.js",
         "src/content/main.js"
       ],
@@ -51,7 +70,14 @@
       ],
       "matches": [
         "https://www.youtube.com/*",
-        "https://www.facebook.com/*"
+        "https://www.facebook.com/*",
+        "https://www.linkedin.com/*",
+        "https://www.instagram.com/*",
+        "https://www.reddit.com/*",
+        "https://old.reddit.com/*",
+        "https://github.com/*",
+        "https://x.com/*",
+        "https://twitter.com/*"
       ]
     }
   ]

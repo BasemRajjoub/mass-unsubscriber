@@ -289,7 +289,16 @@
     name: 'YouTube',
     itemLabel: 'channel',
     itemLabelPlural: 'channels',
+    actionLabel: 'Unsubscribe',
     targetUrl: 'https://www.youtube.com/feed/channels',
+    theme: {
+      accent: '#ef4444',
+      accentDark: '#dc2626',
+      accentSoft: 'rgba(239, 68, 68, 0.16)',
+      accentBorder: 'rgba(239, 68, 68, 0.35)',
+      accentText: '#fca5a5'
+    },
+    defaultDelayMs: 1500,
     matchesHost(url) {
       return url.hostname === 'www.youtube.com' || url.hostname === 'youtube.com';
     },

@@ -12,7 +12,7 @@
       this.keepSet = new Set();
       this.filter = 'all'; // 'all' | 'not_kept' | 'kept' | 'unsubscribed'
       this.searchQuery = '';
-      this.delayMs = 1500;
+      this.delayMs = provider.defaultDelayMs || 1500;
 
       this.isOpen = false;
       this.isScanning = false;
@@ -61,6 +61,14 @@
 
       this.host = document.createElement('div');
       this.host.id = 'mass-unsubscriber-root';
+      if (this.provider.theme) {
+        const t = this.provider.theme;
+        if (t.accent) this.host.style.setProperty('--mu-accent', t.accent);
+        if (t.accentDark) this.host.style.setProperty('--mu-accent-dark', t.accentDark);
+        if (t.accentSoft) this.host.style.setProperty('--mu-accent-soft', t.accentSoft);
+        if (t.accentBorder) this.host.style.setProperty('--mu-accent-border', t.accentBorder);
+        if (t.accentText) this.host.style.setProperty('--mu-accent-text', t.accentText);
+      }
       this.shadow = this.host.attachShadow({ mode: 'open' });
 
       const link = document.createElement('link');
@@ -76,8 +84,12 @@
       this.bindEvents();
       document.documentElement.appendChild(this.host);
 
+      this.els.fab.querySelector('span').textContent = `Mass Unsubscriber · ${this.provider.name}`;
       // Load whatever is already visible on the page
       this.refreshVisible();
+      if (this.provider.warningNote) {
+        this.setStatus(this.provider.warningNote);
+      }
     }
 
     unmount() {
@@ -137,9 +149,11 @@
                 <div style="margin-left:auto; display:flex; align-items:center; gap:6px;">
                   <label for="mu-delay" style="font-size:11.5px; color:#94a3b8;">Delay:</label>
                   <select id="mu-delay" class="mu-select">
-                    <option value="1000">1.0s</option>
-                    <option value="1500" selected>1.5s (Safe)</option>
-                    <option value="2500">2.5s (Extra safe)</option>
+                    <option value="1000" ${this.delayMs === 1000 ? 'selected' : ''}>1.0s</option>
+                    <option value="1500" ${this.delayMs === 1500 ? 'selected' : ''}>1.5s (Safe)</option>
+                    <option value="2000" ${this.delayMs === 2000 ? 'selected' : ''}>2.0s (Steady)</option>
+                    <option value="3500" ${this.delayMs === 3500 ? 'selected' : ''}>3.5s (Extra safe)</option>
+                    <option value="5000" ${this.delayMs === 5000 ? 'selected' : ''}>5.0s (Strict sites)</option>
                   </select>
                 </div>
               </div>

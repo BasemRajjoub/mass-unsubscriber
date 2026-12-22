@@ -401,7 +401,16 @@
     name: 'Facebook',
     itemLabel: 'account',
     itemLabelPlural: 'accounts',
+    actionLabel: 'Unfollow',
     targetUrl: 'https://www.facebook.com/me/following',
+    theme: {
+      accent: '#1877f2',
+      accentDark: '#1565d8',
+      accentSoft: 'rgba(24, 119, 242, 0.18)',
+      accentBorder: 'rgba(59, 130, 246, 0.42)',
+      accentText: '#93c5fd'
+    },
+    defaultDelayMs: 2000,
     matchesHost(url) {
       return url.hostname === 'www.facebook.com' || url.hostname === 'facebook.com';
     },
