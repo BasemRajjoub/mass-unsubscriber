@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Mass Unsubscriber",
-  "version": "1.0.0",
-  "description": "Review, whitelist (Keep), and bulk-unsubscribe across YouTube, Facebook, LinkedIn, Instagram, Reddit, GitHub, and X.",
+  "version": "1.0.1",
+  "description": "Review, whitelist (Keep), and bulk-unsubscribe from channels and accounts across your social media feeds.",
   "permissions": [
     "storage",
     "tabs"
