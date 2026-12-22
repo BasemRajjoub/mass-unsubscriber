@@ -80,6 +80,33 @@ h1 {
   background: #b91c1c;
 }
 
+.btn.yt {
+  background: #dc2626;
+  border-color: #ef4444;
+}
+
+.btn.yt:hover {
+  background: #b91c1c;
+}
+
+.btn.fb {
+  background: #1877f2;
+  border-color: #3b82f6;
+}
+
+.btn.fb:hover {
+  background: #1565d8;
+}
+
+.btn.secondary {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+.btn.secondary:hover {
+  background: #334155;
+}
+
 .hidden {
   display: none;
 }

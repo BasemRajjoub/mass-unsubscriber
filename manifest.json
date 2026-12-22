@@ -1,14 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Mass Unsubscriber",
-  "version": "0.1.0",
-  "description": "Review, whitelist, and bulk-unsubscribe from channels and accounts across supported platforms (starting with YouTube).",
+  "version": "0.2.0",
+  "description": "Review, whitelist, and bulk-unsubscribe from channels and accounts across YouTube and Facebook.",
   "permissions": [
     "storage",
     "tabs"
   ],
   "host_permissions": [
-    "https://www.youtube.com/*"
+    "https://www.youtube.com/*",
+    "https://www.facebook.com/*"
   ],
   "background": {
     "service_worker": "src/background.js"
@@ -30,11 +31,13 @@
   "content_scripts": [
     {
       "matches": [
-        "https://www.youtube.com/*"
+        "https://www.youtube.com/*",
+        "https://www.facebook.com/*"
       ],
       "js": [
         "src/providers/base.js",
         "src/providers/youtube.js",
+        "src/providers/facebook.js",
         "src/content/overlay.js",
         "src/content/main.js"
       ],
@@ -47,7 +50,8 @@
         "src/content/overlay.css"
       ],
       "matches": [
-        "https://www.youtube.com/*"
+        "https://www.youtube.com/*",
+        "https://www.facebook.com/*"
       ]
     }
   ]
