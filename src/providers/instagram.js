@@ -234,13 +234,32 @@
     return parts.length === 1 || parts[1].toLowerCase() === 'following';
   }
 
+  function findOwnProfileHref() {
+    const links = Array.from(document.querySelectorAll('a[href^="/"]'));
+    for (const a of links) {
+      const href = a.getAttribute('href') || '';
+      const seg = href.replace(/^\/|\/$/g, '');
+      if (!seg || seg.includes('/') || NON_PROFILE_PATHS.has(seg.toLowerCase())) continue;
+
+      const txt = normText(a);
+      if (txt === 'profile' || txt === 'profil' || txt === 'perfil' || txt === 'الملف الشخصي') {
+        return `/${seg}`;
+      }
+      const img = a.querySelector('img[alt*="profile picture" i], img[alt*="Profilbild" i]');
+      if (img && a.closest('nav, [role="navigation"], div[style*="height"]')) {
+        return `/${seg}`;
+      }
+    }
+    return '';
+  }
+
   window.MassUnsubProviders.register({
     id: 'instagram',
     name: 'Instagram',
     itemLabel: 'account',
     itemLabelPlural: 'accounts',
     actionLabel: 'Unfollow',
-    targetUrl: 'https://www.instagram.com/',
+    targetUrl: 'https://www.instagram.com/#mu-go-following',
     theme: {
       accent: '#e1306c',
       accentDark: '#c13584',
@@ -249,7 +268,15 @@
       accentText: '#f9a8d4'
     },
     defaultDelayMs: 3500,
-    warningNote: 'Open your Profile → click "following" to open the list, then click Scan All. Keep delay at 3.5s–5.0s.',
+    warningNote: 'Go to your Profile → click "following" to open the list, then click Scan All. Keep delay at 3.5s–5.0s.',
+    onPageTick(url) {
+      if (url.hash === '#mu-go-following') {
+        const profileHref = findOwnProfileHref();
+        if (profileHref) {
+          window.location.href = `${window.location.origin}${profileHref}/following/`;
+        }
+      }
+    },
     matchesHost(url) {
       return url.hostname === 'www.instagram.com' || url.hostname === 'instagram.com';
     },

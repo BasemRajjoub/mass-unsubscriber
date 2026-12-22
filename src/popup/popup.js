@@ -28,8 +28,12 @@ async function init() {
       openManagerBtn.textContent = `Open ${state.providerName} Manager`;
       openManagerBtn.classList.remove('hidden');
       openManagerBtn.addEventListener('click', async () => {
-        await chrome.tabs.sendMessage(tab.id, { type: 'TOGGLE_OVERLAY' });
-        window.close();
+        try {
+          await chrome.tabs.sendMessage(tab.id, { type: 'TOGGLE_OVERLAY' });
+          window.close();
+        } catch {
+          statusBox.textContent = 'Please refresh this tab once (F5) after reloading the extension, then try again.';
+        }
       });
       return;
     }

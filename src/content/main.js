@@ -6,6 +6,7 @@
 (() => {
   let activeOverlay = null;
   let activeProviderId = null;
+  let manuallyMountedHost = null;
 
   function syncOverlayForCurrentUrl() {
     const href = window.location.href;
@@ -17,12 +18,13 @@
       return;
     }
 
-    // Optional provider hook for auto-routing (e.g. X /home#mu-go-following -> /<user>/following)
+    // Optional provider hook for auto-routing (e.g. X / Instagram #mu-go-following -> /<user>/following)
     if (provider?.onPageTick) {
       provider.onPageTick(url);
     }
 
-    const shouldMount = Boolean(provider && provider.isOnManagePage(url));
+    const isManuallyKept = Boolean(manuallyMountedHost && manuallyMountedHost === url.hostname);
+    const shouldMount = Boolean(provider && (provider.isOnManagePage(url) || isManuallyKept));
 
     if (shouldMount) {
       if (!activeOverlay || activeProviderId !== provider.id) {
@@ -32,7 +34,6 @@
         activeOverlay.mount();
       }
     } else if (activeOverlay && !activeOverlay.isOpen) {
-      // Only auto-unmount when the user isn't actively using the open drawer
       activeOverlay.unmount();
       activeOverlay = null;
       activeProviderId = null;
@@ -66,16 +67,26 @@
         sendResponse({ ok: false });
         return;
       }
+      manuallyMountedHost = window.location.hostname;
+
       if (!activeOverlay || activeProviderId !== provider.id) {
         if (activeOverlay) activeOverlay.unmount();
-        activeOverlay = new window.MassUnsubOverlay(provider);
+        const overlay = new window.MassUnsubOverlay(provider);
+        activeOverlay = overlay;
         activeProviderId = provider.id;
-        activeOverlay.mount().then(() => {
-          activeOverlay.open();
-          sendResponse({ ok: true });
-        });
+        overlay
+          .mount()
+          .then(() => {
+            overlay.open();
+            sendResponse({ ok: true });
+          })
+          .catch((err) => {
+            console.error('[Mass Unsubscriber] Failed to mount overlay:', err);
+            sendResponse({ ok: false, error: String(err) });
+          });
         return true;
       }
+
       activeOverlay.toggle();
       sendResponse({ ok: true });
     }
