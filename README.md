@@ -7,10 +7,9 @@ A zero-setup Manifest V3 browser extension (Chrome, Brave, Edge, Arc) for review
 - **Zero API keys or OAuth setup** — works directly in your logged-in browser session on `youtube.com/feed/channels`.
 - **Full channel count & auto-scan** — automatically scrolls through your subscriptions page so you can see exactly how many channels you are subscribed to.
 - **Inspect before deciding** — click any channel name to open it in a new tab.
-- **Two workflows in one (nothing unsubscribes automatically):**
-  - **Select to Unsubscribe:** Check the specific channels you want to remove (or filter + **Select Filtered**), review them under the `Selected` tab, and click **Unsubscribe Selected (N)**.
-  - **Keep-list (whitelist) + Bulk Select:** Mark the channels you want to **Keep** (saved automatically in extension storage), click **Select Non-Kept** to stage all remaining channels for review, and then click **Unsubscribe Selected (N)** with safe rate-limiting (`1.0s` / `1.5s` / `2.5s`), live progress, and Pause/Resume/Stop controls.
-  - **1-click immediate Unsubscribe** is also available on each row if you want to drop a channel right after inspecting it.
+- **Two workflows in one:**
+  - **1-click immediate unsubscribe** right from the list.
+  - **Keep-list (whitelist) + Mass Unsubscribe** — mark the channels you want to keep (saved automatically in extension storage) and unsubscribe from all remaining channels with safe, configurable rate-limiting (`1.0s` / `1.5s` / `2.5s`), live progress, and Pause/Resume/Stop controls.
 - **Shadow-DOM isolated UI** — YouTube's styles never break the panel, and the panel never breaks YouTube.
 
 ## Installation (Chrome / Brave / Edge)
