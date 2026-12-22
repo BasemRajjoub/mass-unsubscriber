@@ -170,7 +170,7 @@
     itemLabel: 'account',
     itemLabelPlural: 'accounts',
     actionLabel: 'Unfollow',
-    targetUrl: 'https://x.com/following',
+    targetUrl: 'https://x.com/home#mu-go-following',
     theme: {
       accent: '#1d9bf0',
       accentDark: '#1a8cd8',
@@ -179,6 +179,15 @@
       accentText: '#7dd3fc'
     },
     defaultDelayMs: 2000,
+    onPageTick(url) {
+      if (url.hash === '#mu-go-following') {
+        const profileLink = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
+        const href = profileLink?.getAttribute('href');
+        if (href && /^\/[A-Za-z0-9_]+$/.test(href)) {
+          window.location.href = `${window.location.origin}${href}/following`;
+        }
+      }
+    },
     matchesHost(url) {
       return url.hostname === 'x.com' || url.hostname === 'www.x.com' || url.hostname === 'twitter.com' || url.hostname === 'www.twitter.com';
     },

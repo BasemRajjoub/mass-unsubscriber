@@ -37,7 +37,9 @@
     if (!isVisible(btn)) return false;
     const txt = normText(btn);
     const aria = normAria(btn);
-    if (FOLLOWING_WORDS.some((w) => txt === w || aria.startsWith('click to stop following') || aria.startsWith('unfollow '))) {
+    if (
+      FOLLOWING_WORDS.some((w) => txt === w || txt.endsWith(' ' + w) || aria.startsWith('click to stop following') || aria.startsWith('unfollow '))
+    ) {
       return true;
     }
     return false;
@@ -240,8 +242,7 @@
     isOnManagePage(url) {
       const p = url.pathname.toLowerCase();
       return (
-        p.includes('/network-manager/people-follow/following') ||
-        p.includes('/network-manager/company') ||
+        p.includes('/mynetwork/network-manager') ||
         p.startsWith('/feed/following')
       );
     },

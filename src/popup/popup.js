@@ -21,8 +21,10 @@ async function init() {
 
   try {
     const state = await chrome.tabs.sendMessage(tab.id, { type: 'GET_PAGE_STATE' });
-    if (state?.isOnManagePage) {
-      statusBox.textContent = `Ready on ${state.providerName}! Open the manager panel to scan & clean up.`;
+    if (state?.supported) {
+      statusBox.textContent = state.isOnManagePage
+        ? `Ready on ${state.providerName}! Open the manager panel to scan & clean up.`
+        : `You are on ${state.providerName}. Open your Following / Subscriptions page (or open the manager now).`;
       openManagerBtn.textContent = `Open ${state.providerName} Manager`;
       openManagerBtn.classList.remove('hidden');
       openManagerBtn.addEventListener('click', async () => {
@@ -32,11 +34,7 @@ async function init() {
       return;
     }
 
-    if (state?.supported) {
-      statusBox.textContent = `You are on ${state.providerName}. Jump to its Subscriptions / Following page below.`;
-    } else {
-      statusBox.textContent = 'Choose a platform below to open its Subscriptions / Following page.';
-    }
+    statusBox.textContent = 'Choose a platform below to open its Subscriptions / Following page.';
   } catch {
     statusBox.textContent = 'Choose a platform below to open its Subscriptions / Following page.';
   }

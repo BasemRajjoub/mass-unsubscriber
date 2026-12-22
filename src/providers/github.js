@@ -69,7 +69,7 @@
       if (!clean || !clean.includes('/') || byId.has(clean)) continue;
 
       const unwatchBtn = row.querySelector(
-        'button[aria-label*="Unwatch" i], summary[aria-label*="Unwatch" i], input[value="Unwatch"], button'
+        'button[data-target*="unwatch" i], button[aria-label*="Unwatch" i], summary[aria-label*="Unwatch" i], input[value="Unwatch"], notifications-list-subscription-form button, button'
       );
       const isWatching = Boolean(
         unwatchBtn &&
