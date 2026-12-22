@@ -10,7 +10,8 @@
       this.provider = provider;
       this.items = [];
       this.keepSet = new Set();
-      this.filter = 'all'; // 'all' | 'not_kept' | 'kept' | 'unsubscribed'
+      this.selectedSet = new Set();
+      this.filter = 'all'; // 'all' | 'selected' | 'kept' | 'unmarked' | 'unsubscribed'
       this.searchQuery = '';
       this.delayMs = 1500;
 
@@ -24,7 +25,7 @@
       this.confirmingBatch = false;
 
       this.busyIds = new Set();
-      this.statusMessage = 'Click "Scan All" to load every subscription on this page.';
+      this.statusMessage = 'Click "Scan All" to load your subscriptions. Nothing is unsubscribed automatically.';
 
       this.host = null;
       this.shadow = null;
@@ -76,7 +77,6 @@
       this.bindEvents();
       document.documentElement.appendChild(this.host);
 
-      // Load whatever is already visible on the page
       this.refreshVisible();
     }
 
@@ -115,12 +115,12 @@
                 <div class="mu-stat-label">Loaded ${p.itemLabelPlural}</div>
               </div>
               <div class="mu-stat">
-                <div class="mu-stat-value keep" id="mu-stat-kept">0</div>
-                <div class="mu-stat-label">Keeping</div>
+                <div class="mu-stat-value remove" id="mu-stat-selected">0</div>
+                <div class="mu-stat-label">Selected</div>
               </div>
               <div class="mu-stat">
-                <div class="mu-stat-value remove" id="mu-stat-remove">0</div>
-                <div class="mu-stat-label">To Unsubscribe</div>
+                <div class="mu-stat-value keep" id="mu-stat-kept">0</div>
+                <div class="mu-stat-label">Keeping</div>
               </div>
               <div class="mu-stat">
                 <div class="mu-stat-value done" id="mu-stat-unsub">0</div>
@@ -132,27 +132,26 @@
               <div class="mu-row">
                 <button class="mu-btn primary" id="mu-scan-btn">Scan All ${p.itemLabelPlural}</button>
                 <button class="mu-btn ghost" id="mu-refresh-btn" title="Read currently loaded items">Refresh</button>
-                <button class="mu-btn ghost" id="mu-keep-all-btn">Keep All</button>
-                <button class="mu-btn ghost" id="mu-clear-keep-btn">Clear Keep</button>
-                <div style="margin-left:auto; display:flex; align-items:center; gap:6px;">
-                  <label for="mu-delay" style="font-size:11.5px; color:#94a3b8;">Delay:</label>
-                  <select id="mu-delay" class="mu-select">
-                    <option value="1000">1.0s</option>
-                    <option value="1500" selected>1.5s (Safe)</option>
-                    <option value="2500">2.5s (Extra safe)</option>
-                  </select>
-                </div>
+                <button class="mu-btn ghost" id="mu-select-nonkept-btn" title="Select every subscribed channel not marked as Keep">Select Non-Kept</button>
+                <button class="mu-btn ghost" id="mu-select-visible-btn" title="Select all channels matching the current filter">Select Filtered</button>
+                <button class="mu-btn ghost" id="mu-clear-select-btn">Clear Selection</button>
               </div>
 
               <div class="mu-row">
-                <input type="search" id="mu-search" class="mu-search" placeholder="Filter by name, handle, or description..." />
-                <button class="mu-btn danger" id="mu-batch-btn">Unsubscribe Non-Kept (0)</button>
+                <input type="search" id="mu-search" class="mu-search" placeholder="Search by name, handle, or description..." />
+                <select id="mu-delay" class="mu-select" title="Delay between unsubscribes">
+                  <option value="1000">1.0s</option>
+                  <option value="1500" selected>1.5s (Safe)</option>
+                  <option value="2500">2.5s (Extra safe)</option>
+                </select>
+                <button class="mu-btn danger" id="mu-batch-btn">Unsubscribe Selected (0)</button>
               </div>
 
               <div class="mu-pills" id="mu-pills">
                 <button class="mu-pill active" data-filter="all">All</button>
-                <button class="mu-pill" data-filter="not_kept">Not Kept</button>
+                <button class="mu-pill" data-filter="selected">Selected</button>
                 <button class="mu-pill" data-filter="kept">Keeping</button>
+                <button class="mu-pill" data-filter="unmarked">Unmarked</button>
                 <button class="mu-pill" data-filter="unsubscribed">Unsubscribed</button>
               </div>
             </div>
@@ -160,7 +159,7 @@
             <div class="mu-banner warn hidden" id="mu-confirm-banner">
               <div id="mu-confirm-text"></div>
               <div class="mu-row">
-                <button class="mu-btn danger" id="mu-confirm-yes">Yes, Unsubscribe Now</button>
+                <button class="mu-btn danger" id="mu-confirm-yes">Yes, Unsubscribe Selected</button>
                 <button class="mu-btn ghost" id="mu-confirm-no">Cancel</button>
               </div>
             </div>
@@ -196,13 +195,14 @@
         backdrop: q('mu-backdrop'),
         close: q('mu-close'),
         statTotal: q('mu-stat-total'),
+        statSelected: q('mu-stat-selected'),
         statKept: q('mu-stat-kept'),
-        statRemove: q('mu-stat-remove'),
         statUnsub: q('mu-stat-unsub'),
         scanBtn: q('mu-scan-btn'),
         refreshBtn: q('mu-refresh-btn'),
-        keepAllBtn: q('mu-keep-all-btn'),
-        clearKeepBtn: q('mu-clear-keep-btn'),
+        selectNonKeptBtn: q('mu-select-nonkept-btn'),
+        selectVisibleBtn: q('mu-select-visible-btn'),
+        clearSelectBtn: q('mu-clear-select-btn'),
         delaySelect: q('mu-delay'),
         searchInput: q('mu-search'),
         batchBtn: q('mu-batch-btn'),
@@ -238,19 +238,34 @@
 
       this.els.refreshBtn.addEventListener('click', () => this.refreshVisible());
 
-      this.els.keepAllBtn.addEventListener('click', async () => {
+      this.els.selectNonKeptBtn.addEventListener('click', () => {
+        let count = 0;
         for (const item of this.items) {
-          if (item.subscribed) this.keepSet.add(item.id);
+          if (item.subscribed && !this.keepSet.has(item.id)) {
+            this.selectedSet.add(item.id);
+            count++;
+          }
         }
-        await this.saveKeepList();
-        this.setStatus('Marked all loaded channels as Keep.');
+        this.setStatus(`Selected ${count} non-kept ${this.provider.itemLabelPlural}. Review them, then click "Unsubscribe Selected".`);
         this.render();
       });
 
-      this.els.clearKeepBtn.addEventListener('click', async () => {
-        this.keepSet.clear();
-        await this.saveKeepList();
-        this.setStatus('Cleared Keep list.');
+      this.els.selectVisibleBtn.addEventListener('click', () => {
+        const filtered = this.getFilteredItems();
+        let count = 0;
+        for (const item of filtered) {
+          if (item.subscribed && !this.keepSet.has(item.id)) {
+            this.selectedSet.add(item.id);
+            count++;
+          }
+        }
+        this.setStatus(`Selected ${count} filtered ${this.provider.itemLabelPlural}.`);
+        this.render();
+      });
+
+      this.els.clearSelectBtn.addEventListener('click', () => {
+        this.selectedSet.clear();
+        this.setStatus('Cleared selection.');
         this.render();
       });
 
@@ -296,6 +311,12 @@
         this.setStatus('Stopping batch after current item...');
       });
 
+      this.els.list.addEventListener('change', (e) => {
+        const cb = e.target.closest('.mu-checkbox');
+        if (!cb) return;
+        this.toggleSelect(cb.dataset.id, cb.checked);
+      });
+
       this.els.list.addEventListener('click', (e) => {
         const keepBtn = e.target.closest('.mu-keep-btn');
         if (keepBtn) {
@@ -333,7 +354,7 @@
     refreshVisible() {
       const fresh = this.provider.readVisibleItems();
       this.items = fresh;
-      this.setStatus(`Loaded ${fresh.length} ${this.provider.itemLabelPlural} from page.`);
+      this.setStatus(`Loaded ${fresh.length} ${this.provider.itemLabelPlural}. Select any you want to unsubscribe from.`);
       this.render();
     }
 
@@ -344,7 +365,7 @@
       this.els.scanBtn.textContent = 'Stop Scan';
       this.els.scanBtn.classList.remove('primary');
       this.els.scanBtn.classList.add('danger');
-      this.setStatus('Auto-scrolling page to load all subscriptions...');
+      this.setStatus('Auto-scrolling page to load all subscriptions (no changes will be made)...');
 
       try {
         await this.provider.scanAll({
@@ -354,7 +375,7 @@
             this.setStatus(
               scanning
                 ? `Scanning... found ${items.length} ${this.provider.itemLabelPlural} so far.`
-                : `Scan complete! Found ${items.length} ${this.provider.itemLabelPlural}.`
+                : `Scan complete! Found ${items.length} ${this.provider.itemLabelPlural}. Check the ones you want to unsubscribe from.`
             );
             this.render();
           }
@@ -375,11 +396,23 @@
       }
     }
 
+    toggleSelect(id, checked) {
+      if (checked) {
+        this.keepSet.delete(id);
+        this.selectedSet.add(id);
+        this.saveKeepList();
+      } else {
+        this.selectedSet.delete(id);
+      }
+      this.render();
+    }
+
     async toggleKeep(id) {
       if (this.keepSet.has(id)) {
         this.keepSet.delete(id);
       } else {
         this.keepSet.add(id);
+        this.selectedSet.delete(id);
       }
       await this.saveKeepList();
       this.render();
@@ -400,6 +433,7 @@
       if (res.ok) {
         item.subscribed = false;
         this.keepSet.delete(id);
+        this.selectedSet.delete(id);
         await this.saveKeepList();
         this.setStatus(`Unsubscribed from ${item.name}.`);
       } else {
@@ -408,28 +442,26 @@
       this.render();
     }
 
-    getNonKeptSubscribed() {
-      return this.items.filter((i) => i.subscribed && !this.keepSet.has(i.id));
+    getSelectedSubscribed() {
+      return this.items.filter((i) => i.subscribed && this.selectedSet.has(i.id));
     }
 
     promptBatchUnsubscribe() {
       if (this.isBatchRunning || this.isScanning) return;
-      const targets = this.getNonKeptSubscribed();
+      const targets = this.getSelectedSubscribed();
       if (targets.length === 0) {
-        this.setStatus('Nothing to unsubscribe — all loaded channels are marked Keep or already unsubscribed.');
+        this.setStatus('Select one or more channels first (or click "Select Non-Kept").');
         return;
       }
-      const keptCount = this.items.filter((i) => i.subscribed && this.keepSet.has(i.id)).length;
       this.confirmingBatch = true;
       this.els.confirmText.innerHTML =
-        `<strong>Confirm Mass Unsubscribe:</strong> Unsubscribe from <strong>${targets.length}</strong> ` +
-        `${this.provider.itemLabelPlural} while keeping <strong>${keptCount}</strong>? ` +
-        `You can pause or stop at any time.`;
+        `<strong>Confirm Unsubscribe:</strong> Unsubscribe from the <strong>${targets.length}</strong> ` +
+        `selected ${this.provider.itemLabelPlural}? You can pause or stop at any time.`;
       this.els.confirmBanner.classList.remove('hidden');
     }
 
     async runBatchUnsubscribe() {
-      const targets = this.getNonKeptSubscribed();
+      const targets = this.getSelectedSubscribed();
       if (targets.length === 0) return;
 
       this.isBatchRunning = true;
@@ -461,6 +493,7 @@
 
         if (res.ok) {
           item.subscribed = false;
+          this.selectedSet.delete(item.id);
           succeeded++;
           this.setStatus(`Unsubscribed (${succeeded}/${targets.length}): ${item.name}`);
         } else {
@@ -490,27 +523,30 @@
 
     renderStats() {
       const total = this.items.length;
+      const selected = this.items.filter((i) => i.subscribed && this.selectedSet.has(i.id)).length;
       const kept = this.items.filter((i) => i.subscribed && this.keepSet.has(i.id)).length;
-      const toRemove = this.items.filter((i) => i.subscribed && !this.keepSet.has(i.id)).length;
       const unsub = this.items.filter((i) => !i.subscribed).length;
 
       this.els.statTotal.textContent = String(total);
+      this.els.statSelected.textContent = String(selected);
       this.els.statKept.textContent = String(kept);
-      this.els.statRemove.textContent = String(toRemove);
       this.els.statUnsub.textContent = String(unsub);
 
-      this.els.batchBtn.textContent = `Unsubscribe Non-Kept (${toRemove})`;
-      this.els.batchBtn.disabled = this.isBatchRunning || this.isScanning || toRemove === 0;
+      this.els.batchBtn.textContent = `Unsubscribe Selected (${selected})`;
+      this.els.batchBtn.disabled = this.isBatchRunning || this.isScanning || selected === 0;
       this.els.refreshBtn.disabled = this.isBatchRunning || this.isScanning;
-      this.els.keepAllBtn.disabled = this.isBatchRunning;
-      this.els.clearKeepBtn.disabled = this.isBatchRunning;
+      this.els.selectNonKeptBtn.disabled = this.isBatchRunning;
+      this.els.selectVisibleBtn.disabled = this.isBatchRunning;
+      this.els.clearSelectBtn.disabled = this.isBatchRunning || selected === 0;
     }
 
     getFilteredItems() {
       return this.items.filter((item) => {
         const isKept = this.keepSet.has(item.id);
+        const isSelected = this.selectedSet.has(item.id);
+        if (this.filter === 'selected' && !(item.subscribed && isSelected)) return false;
         if (this.filter === 'kept' && !(item.subscribed && isKept)) return false;
-        if (this.filter === 'not_kept' && !(item.subscribed && !isKept)) return false;
+        if (this.filter === 'unmarked' && !(item.subscribed && !isKept && !isSelected)) return false;
         if (this.filter === 'unsubscribed' && item.subscribed) return false;
 
         if (this.searchQuery) {
@@ -545,21 +581,34 @@
       const html = filtered
         .map((item) => {
           const isKept = this.keepSet.has(item.id);
+          const isSelected = this.selectedSet.has(item.id);
           const isBusy = this.busyIds.has(item.id);
           const classes = ['mu-item'];
           if (item.subscribed && isKept) classes.push('kept');
+          if (item.subscribed && isSelected) classes.push('selected');
           if (!item.subscribed) classes.push('unsubscribed');
 
           const avatarHtml = item.avatar
             ? `<img class="mu-avatar" src="${this.escapeHtml(item.avatar)}" alt="" loading="lazy" />`
             : `<div class="mu-avatar"></div>`;
 
+          const checkboxHtml = `
+            <input
+              type="checkbox"
+              class="mu-checkbox"
+              data-id="${this.escapeHtml(item.id)}"
+              title="Select to unsubscribe"
+              ${isSelected ? 'checked' : ''}
+              ${!item.subscribed || this.isBatchRunning ? 'disabled' : ''}
+            />
+          `;
+
           const actionsHtml = item.subscribed
             ? `
               <button class="mu-keep-btn ${isKept ? 'active' : ''}" data-id="${this.escapeHtml(item.id)}" ${this.isBatchRunning ? 'disabled' : ''}>
                 ${isKept ? '✓ Keeping' : 'Keep'}
               </button>
-              <button class="mu-unsub-btn" data-id="${this.escapeHtml(item.id)}" ${isBusy || this.isBatchRunning ? 'disabled' : ''}>
+              <button class="mu-unsub-btn" data-id="${this.escapeHtml(item.id)}" title="Immediately unsubscribe from this channel" ${isBusy || this.isBatchRunning ? 'disabled' : ''}>
                 ${isBusy ? '...' : 'Unsubscribe'}
               </button>
             `
@@ -567,6 +616,7 @@
 
           return `
             <div class="${classes.join(' ')}">
+              ${checkboxHtml}
               ${avatarHtml}
               <div class="mu-item-info">
                 <a class="mu-item-name" href="${this.escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" title="Open in new tab">
